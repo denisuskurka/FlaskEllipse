@@ -1,0 +1,137 @@
+from flask import Flask, render_template, request, jsonify, send_from_directory
+import os
+import base64
+from urllib.parse import unquote
+
+app = Flask(__name__)
+
+UPLOAD_FOLDER = 'uploads'
+RESULT_FOLDER = 'results'
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(RESULT_FOLDER, exist_ok=True)
+
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['RESULT_FOLDER'] = RESULT_FOLDER
+
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+
+@app.route('/get_dataset', methods=['GET'])
+def get_dataset():
+    files = [
+        f for f in os.listdir(app.config['UPLOAD_FOLDER']) 
+        if os.path.isfile(os.path.join(app.config['UPLOAD_FOLDER'], f))
+    ]
+    files.sort()
+    return jsonify({'images': files}), 200
+
+
+@app.route('/dataset/<filename>')
+def get_dataset_image(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+
+def get_user_folder_path(user_id):
+    user_folder_path = os.path.join(app.config['RESULT_FOLDER'], user_id)
+    os.makedirs(user_folder_path, exist_ok=True)
+    return user_folder_path
+
+
+def get_labeled_image_filename(original_filename):
+    # create a filename like 'image-labeled.jpg'
+    name, ext = os.path.splitext(original_filename)
+    return f"{name}-labeled{ext}"
+
+
+def get_labeled_text_filename(original_filename):
+    # create a filename like 'image-labeled.txt'
+    name, _ = os.path.splitext(original_filename)
+    return f"{name}-labeled.txt"
+
+
+@app.route('/save_ellipse_image', methods=['POST'])
+def save_ellipse_image():
+    data = request.json
+    image_data = data.get('image_data')
+    filename = data.get('filename')
+    user_id = data.get('uid')
+    ellipse_properties = data.get('ellipse')
+    overwrite = data.get('overwrite', False)
+
+    if not image_data or not filename or not user_id or not ellipse_properties:
+        return jsonify({'error': 'Missing fields'}), 400
+
+    try:
+        decoded_filename = unquote(filename)
+        image_data = image_data.split(",")[1]
+        img_data = base64.b64decode(image_data)
+
+        user_folder_path = get_user_folder_path(user_id)
+
+        labeled_img_name = get_labeled_image_filename(decoded_filename)
+        labeled_img_path = os.path.join(user_folder_path, labeled_img_name)
+
+        labeled_txt_name = get_labeled_text_filename(decoded_filename)
+        labeled_txt_path = os.path.join(user_folder_path, labeled_txt_name)
+
+        # If file exists and we're NOT overwriting -> 409
+        if not overwrite and (
+            os.path.exists(labeled_img_path) or os.path.exists(labeled_txt_path)
+        ):
+            return jsonify({'message': 'File already exists. Overwrite?'}), 409
+
+        # Write the image
+        with open(labeled_img_path, 'wb') as f:
+            f.write(img_data)
+
+        # Write ellipse props
+        with open(labeled_txt_path, 'w') as f:
+            f.write(f"x: {ellipse_properties['x']}\n")
+            f.write(f"y: {ellipse_properties['y']}\n")
+            f.write(f"rx: {ellipse_properties['rx']}\n")
+            f.write(f"ry: {ellipse_properties['ry']}\n")
+            f.write(f"rotation: {ellipse_properties['rotation']}\n")
+
+        return jsonify({
+            'result_path': f'/results/{user_id}/{labeled_img_name}'
+        }), 200
+
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/get_results/<user_id>')
+def get_results(user_id):
+    valid_extensions = {'.png', '.jpg', '.jpeg', '.gif', '.bmp'}
+    result_files = []
+
+    user_folder_path = os.path.join(app.config['RESULT_FOLDER'], user_id)
+    if os.path.isdir(user_folder_path):
+        files = [
+            file for file in os.listdir(user_folder_path)
+            if os.path.splitext(file)[1].lower() in valid_extensions
+        ]
+        for file in files:
+            result_files.append({
+                'imageUrl': f'/results/{user_id}/{file}',
+                'modified_time': os.path.getmtime(os.path.join(user_folder_path, file))
+            })
+
+    # sort by latest mod time
+    result_files.sort(key=lambda x: x['modified_time'], reverse=True)
+
+    return jsonify({'results': result_files}), 200
+
+
+@app.route('/results/<user_id>/<filename>')
+def get_result(user_id, filename):
+    user_folder_path = os.path.join(app.config['RESULT_FOLDER'], user_id)
+    return send_from_directory(user_folder_path, filename)
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
