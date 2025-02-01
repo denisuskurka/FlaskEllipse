@@ -1,41 +1,34 @@
 document.addEventListener("DOMContentLoaded", () => {
+
     console.log("Document loaded, initializing script...");
-    const ellipseReset = {
-        x: 150, // Default ellipse location
-        y: 150,
-        rx: 20,
-        ry: 15,
-        rotation: 150
-    };
 
     let currentUploadIndex = 0;
     let uploadList = [];
     let currentResultIndex = 0;
-    let resultsList = [];  // stores labeled images for the user
-    let ellipseProperties = { ...ellipseReset };
-    let isDragging = false;
-    let dragOffset = { x: 0, y: 0 };
+    let resultsList = [];  // stores drawn images for the user
+    let drawing = false; // Flag for drawing
+    let drawingColor = "red";
 
-    // --- Helper: Convert "filename.jpg" -> "filename-labeled.jpg"
-    function getLabeledFilename(original) {
+    const canvas = document.getElementById("image-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // --- Helper: Convert "filename.jpg" -> "filename-drawn.jpg"
+    function getDrawnFilename(original) {
         const dotIdx = original.lastIndexOf(".");
         if (dotIdx < 0) {
-            // no extension
-            return original + "-labeled";
+            return original + "-drawn";
         }
         const name = original.substring(0, dotIdx);
-        const ext = original.substring(dotIdx); // includes '.'
-        return `${name}-labeled${ext}`;
+        const ext = original.substring(dotIdx);
+        return `${name}-drawn${ext}`;
     }
 
     // --- Helper: Check if this image is in resultsList
-    function isAlreadyLabeled(originalFilename) {
+    function isAlreadyDrawn(originalFilename) {
         if (!originalFilename) return false;
-        const labeledName = getLabeledFilename(originalFilename); // e.g. "01-labeled.jpg"
-        
-        // Check if resultsList has an imageUrl containing that labeledName
+        const drawnName = getDrawnFilename(originalFilename);
         return resultsList.some(
-            (r) => r.imageUrl.split("/").pop() === labeledName
+            (r) => r.imageUrl.split("/").pop() === drawnName
         );
     }
 
@@ -47,7 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (response.ok) {
                 const { images } = await response.json();
                 uploadList = images;
-                currentUploadIndex = 0; // Start with the first image
+                currentUploadIndex = 0;
                 console.log("Upload list fetched:", uploadList);
                 displayUpload();
             } else {
@@ -69,7 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const response = await fetch(`/get_results/${uid}`);
             if (response.ok) {
                 const { results } = await response.json();
-                resultsList = results;
+                resultsList = results.filter(results => results.imageUrl.includes("drawn"));
                 currentResultIndex = 0;
                 console.log("Results list fetched:", resultsList);
                 displayResult();
@@ -84,52 +77,52 @@ document.addEventListener("DOMContentLoaded", () => {
     // --- Show the current upload on the canvas
     function displayUpload() {
         console.log(`Displaying upload at index: ${currentUploadIndex}`);
-        const labeledIndicator = document.getElementById("labeled-indicator");
-
-        if (uploadList.length === 0) {
-            console.warn("No uploads to display.");
-            document.getElementById("current-image-upload").textContent = "No Image Selected";
-            labeledIndicator.textContent = "";
+        const drawnIndicator = document.getElementById("drawn-indicator");
+    
+        const currentImageUpload = document.getElementById("current-image-upload");
+        if (!currentImageUpload) {
+            console.error("current-image-upload element not found.");
             return;
         }
-
-        const currentUpload = uploadList[currentUploadIndex];
-        document.getElementById("current-image-upload").textContent = currentUpload;
-
-        // Check if this image is already labeled
-        if (isAlreadyLabeled(currentUpload)) {
-            labeledIndicator.textContent = "Image is already labeled.";
-        } else {
-            labeledIndicator.textContent = "";
+    
+        if (uploadList.length === 0) {
+            console.warn("No uploads to display.");
+            currentImageUpload.textContent = "No Image Selected";
+            drawnIndicator.textContent = "";
+            return;
         }
-
-        // Draw
-        const canvas = document.getElementById("image-canvas");
-        const ctx = canvas.getContext("2d");
+    
+        const currentUpload = uploadList[currentUploadIndex];
+        currentImageUpload.textContent = currentUpload;
+    
+        // Check if this image is already drawn
+        if (isAlreadyDrawn(currentUpload)) {
+            drawnIndicator.textContent = "Image is already drawn.";
+        } else {
+            drawnIndicator.textContent = "";
+        }
+    
+        // Draw the image
         const img = new Image();
-
-        // Keep a fixed size
         const canvasWidth = 770;
         const canvasHeight = 580;
-
+    
         img.onload = () => {
             console.log(`Loaded image: ${currentUpload}`);
             canvas.width = canvasWidth;
             canvas.height = canvasHeight;
-
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            drawEllipse(ctx);
         };
-
+    
         img.onerror = () => {
             console.error(`Could not load image: ${currentUpload}`);
         };
-
+    
         img.src = `/dataset/${currentUpload}`;
     }
 
-    // --- Show the current labeled result
+    // --- Show the current drawn result
     function displayResult() {
         console.log(`Displaying result at index: ${currentResultIndex}`);
         if (resultsList.length === 0) {
@@ -140,7 +133,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const currentResult = resultsList[currentResultIndex];
         const resultImage = document.getElementById("selected-image");
-        // cache-bust to ensure updated image if overwritten
         resultImage.src = currentResult.imageUrl + "?t=" + Date.now();
 
         resultImage.style.display = "block";
@@ -148,31 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("current-image-results").textContent = filenameOnly;
     }
 
-    // --- Draw the ellipse
-    function drawEllipse(ctx) {
-        ctx.beginPath();
-        ctx.ellipse(
-            ellipseProperties.x,
-            ellipseProperties.y,
-            ellipseProperties.rx,
-            ellipseProperties.ry,
-            (ellipseProperties.rotation * Math.PI) / 180,
-            0,
-            2 * Math.PI
-        );
-        ctx.strokeStyle = "red";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-    }
-
-    // --- Update slider text
-    function updateSliderValues() {
-        document.getElementById("rx-value").textContent = ellipseProperties.rx;
-        document.getElementById("ry-value").textContent = ellipseProperties.ry;
-        document.getElementById("rotation-value").textContent = ellipseProperties.rotation;
-    }
-
-    // --- Save button: calls /save_ellipse_image
+    // --- Save button: calls /save_draw_image
     document.getElementById("save-button").addEventListener("click", async () => {
         console.log("Save button clicked.");
         const uid = document.getElementById("uid").value;
@@ -183,41 +151,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const canvas = document.getElementById("image-canvas");
         const imageData = canvas.toDataURL("image/jpeg");
-        const filename = (uploadList.length > 0) ? uploadList[currentUploadIndex] : null;
+        const filename = (uploadList.length > 0) ? uploadList[currentUploadIndex] : "default-image.jpg"; // nebo jakýkoliv název, který chcete použít
         if (!filename) {
             console.warn("No selected image to save.");
             return;
         }
 
         try {
-            // Attempt with overwrite = false
-            let response = await fetch("/save_ellipse_image", {
+            let response = await fetch("/save_draw_image", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     uid,
                     image_data: imageData,
                     filename,
-                    ellipse: ellipseProperties,
                     overwrite: false
                 })
             });
-
-            // If file exists, server returns 409
             if (response.status === 409) {
                 const data = await response.json();
                 console.log("Server says file exists:", data.message);
                 const confirmOverwrite = confirm(data.message);
-                if (confirmOverwrite) {
+                if (confirmOverwrite){
                     // Try again with overwrite=true
-                    response = await fetch("/save_ellipse_image", {
+                    response = await fetch("/save_draw_image", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                             uid,
                             image_data: imageData,
                             filename,
-                            ellipse: ellipseProperties,
                             overwrite: true
                         })
                     });
@@ -243,6 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
             console.error("Error saving image:", error);
         }
     });
+    
 
     // --- Navigation in the "uploads" list
     document.getElementById("back-button-upload").addEventListener("click", () => {
@@ -274,28 +238,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // --- Slider logic
-    document.getElementById("rx-slider").addEventListener("input", (e) => {
-        ellipseProperties.rx = parseInt(e.target.value, 10);
-        updateSliderValues();
-        displayUpload();
-    });
-
-    document.getElementById("ry-slider").addEventListener("input", (e) => {
-        ellipseProperties.ry = parseInt(e.target.value, 10);
-        updateSliderValues();
-        displayUpload();
-    });
-
-    document.getElementById("rotation-slider").addEventListener("input", (e) => {
-        ellipseProperties.rotation = parseInt(e.target.value, 10);
-        updateSliderValues();
-        displayUpload();
-    });
-
     // --- Initialize on page load
     updateUploadNavigation();
-    updateSliderValues();
 
     // If there's a pre-filled UID (e.g. from some saved state), fetch their results
     const uid = document.getElementById("uid").value;
@@ -311,41 +255,39 @@ document.addEventListener("DOMContentLoaded", () => {
         await updateResultsNavigation(newUid);
     });
 
-    // --- Ellipse dragging
-    const canvas = document.getElementById("image-canvas");
-    canvas.addEventListener("mousedown", (event) => {
-        const rect = canvas.getBoundingClientRect();
-        const mouseX = event.clientX - rect.left;
-        const mouseY = event.clientY - rect.top;
+    // --- Mouse event listeners for drawing
+    canvas.addEventListener('mousedown', (e) => {
+        drawing = true;
+        ctx.beginPath();
+        ctx.moveTo(e.offsetX, e.offsetY);
+    });
 
-        const dx = mouseX - ellipseProperties.x;
-        const dy = mouseY - ellipseProperties.y;
-        // Check if inside ellipse
-        const dist = Math.sqrt(
-            Math.pow(dx / ellipseProperties.rx, 2) + 
-            Math.pow(dy / ellipseProperties.ry, 2)
-        );
-        if (dist <= 1) {
-            isDragging = true;
-            dragOffset.x = dx;
-            dragOffset.y = dy;
+    canvas.addEventListener('mousemove', (e) => {
+        if (drawing) {
+            ctx.lineTo(e.offsetX, e.offsetY);
+            ctx.strokeStyle = drawingColor;
+            ctx.stroke();
         }
     });
 
-    canvas.addEventListener("mousemove", (event) => {
-        if (isDragging) {
-            const rect = canvas.getBoundingClientRect();
-            ellipseProperties.x = event.clientX - rect.left - dragOffset.x;
-            ellipseProperties.y = event.clientY - rect.top - dragOffset.y;
-            displayUpload();
-        }
+    canvas.addEventListener('mouseup', () => {
+        drawing = false;
     });
 
-    canvas.addEventListener("mouseup", () => {
-        isDragging = false;
+    canvas.addEventListener('mouseleave', () => {
+        drawing = false;
     });
 
-    canvas.addEventListener("mouseleave", () => {
-        isDragging = false;
+    // Clear button functionality
+    document.getElementById('clearButton').addEventListener('click', () => {
+        displayUpload();
+    });
+
+    document.querySelectorAll(".color-button").forEach(button => {
+        button.addEventListener("click", (event) => {
+            const selectedColor = event.target.getAttribute("data-color");
+            drawingColor = selectedColor; // Uložit vybranou barvu
+            displayUpload(); // Aktualizovat zobrazení
+        });
     });
 });

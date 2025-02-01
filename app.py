@@ -1,9 +1,15 @@
-from flask import Flask, render_template, request, jsonify, send_from_directory
+from flask import (
+    Flask, render_template, request, jsonify, 
+    send_from_directory,redirect, url_for, session
+)
 import os
 import base64
 from urllib.parse import unquote
 
 app = Flask(__name__)
+app.secret_key = "OsuSubsNigra25"
+
+PASSWORD = 'SubstantiaNigra25'
 
 UPLOAD_FOLDER = 'uploads'
 RESULT_FOLDER = 'results'
@@ -15,9 +21,34 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['RESULT_FOLDER'] = RESULT_FOLDER
 
 
-@app.route('/')
-def index():
-    return render_template('index.html')
+@app.route("/", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        heslo = request.form.get("heslo")
+        if heslo == PASSWORD:
+            session["prihlasen"] = True  # Uložíme do session informaci o přihlášení
+            return redirect(url_for("elipse"))
+    return render_template("index.html")
+
+
+@app.route("/elipse")
+def elipse():
+    if not session.get("prihlasen"):  # Kontrola, zda je uživatel přihlášen
+        return redirect(url_for("login"))  # Pokud není, přesměrování na přihlášení
+    return render_template("elipse.html")
+
+
+@app.route("/draw")
+def draw():
+    if not session.get("prihlasen"):  # Kontrola, zda je uživatel přihlášen
+        return redirect(url_for("login"))  # Pokud není, přesměrování na přihlášení
+    return render_template("draw.html")
+
+
+@app.route("/odhlaseni")
+def odhlaseni():
+    session.pop("prihlasen", None)  # Odstranění přihlášení ze session
+    return redirect(url_for("login"))
 
 
 @app.route('/get_dataset', methods=['GET'])
@@ -51,6 +82,12 @@ def get_labeled_text_filename(original_filename):
     # create a filename like 'image-labeled.txt'
     name, _ = os.path.splitext(original_filename)
     return f"{name}-labeled.txt"
+
+
+def get_drawn_image_filename(original_filename):
+    # create a filename like 'image-labeled.jpg'
+    name, ext = os.path.splitext(original_filename)
+    return f"{name}-drawn{ext}"
 
 
 @app.route('/save_ellipse_image', methods=['POST'])
@@ -103,6 +140,38 @@ def save_ellipse_image():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+
+@app.route('/save_draw_image', methods=['POST'])
+def save_draw_image():
+    data = request.json
+    image_data = data.get('image_data')
+    filename = data.get('filename')
+    user_id = data.get('uid')
+    overwrite = data.get('overwrite', False)
+
+    if not image_data or not filename or not user_id:
+        return jsonify({'error': 'Missing fields'}), 400    
+
+    try:
+        decoded_filename = unquote(filename)
+        image_data = image_data.split(",")[1]
+        img_data = base64.b64decode(image_data)
+        user_folder_path = get_user_folder_path(user_id)
+
+        drawn_img_name = get_drawn_image_filename(decoded_filename)
+        drawn_img_path = os.path.join(user_folder_path, drawn_img_name)
+
+        if not overwrite and os.path.exists(drawn_img_path):
+            return jsonify({'message': 'File already exists. Overwrite?'}), 409
+
+        with open(drawn_img_path, 'wb') as f:
+            f.write(img_data)
+        return jsonify({
+            'result_path': f'/results/{user_id}/{drawn_img_name}'
+        }), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    
 
 @app.route('/get_results/<user_id>')
 def get_results(user_id):
