@@ -182,7 +182,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const canvas = document.getElementById("image-canvas");
-        const imageData = canvas.toDataURL("image/jpeg");
+        const imageData = canvas.toDataURL("image/jpeg",1);
         const filename = (uploadList.length > 0) ? uploadList[currentUploadIndex] : null;
         if (!filename) {
             console.warn("No selected image to save.");

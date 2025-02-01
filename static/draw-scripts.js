@@ -150,7 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const canvas = document.getElementById("image-canvas");
-        const imageData = canvas.toDataURL("image/jpeg");
+        const imageData = canvas.toDataURL("image/png",1);
         const filename = (uploadList.length > 0) ? uploadList[currentUploadIndex] : "default-image.jpg"; // nebo jakýkoliv název, který chcete použít
         if (!filename) {
             console.warn("No selected image to save.");
@@ -266,6 +266,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (drawing) {
             ctx.lineTo(e.offsetX, e.offsetY);
             ctx.strokeStyle = drawingColor;
+            ctx.fillStyle = drawingColor;
+            ctx.lineCap = "round";
+            ctx.globalAlpha = 1.0;
+            ctx.globalCompositeOperation = 'source-over';
             ctx.stroke();
         }
     });
