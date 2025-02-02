@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let isDragging = false;
     let dragOffset = { x: 0, y: 0 };
 
-    // --- Helper: Convert "filename.jpg" -> "filename-labeled.jpg"
+    // --- Helper: Convert "filename.ext" -> "filename-labeled.ext"
     function getLabeledFilename(original) {
         const dotIdx = original.lastIndexOf(".");
         if (dotIdx < 0) {
@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // --- Helper: Check if this image is in resultsList
     function isAlreadyLabeled(originalFilename) {
         if (!originalFilename) return false;
-        const labeledName = getLabeledFilename(originalFilename); // e.g. "01-labeled.jpg"
+        const labeledName = getLabeledFilename(originalFilename); // e.g. "01-labeled.ext"
         
         // Check if resultsList has an imageUrl containing that labeledName
         return resultsList.some(
@@ -118,6 +118,8 @@ document.addEventListener("DOMContentLoaded", () => {
             canvas.height = canvasHeight;
 
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = "source-over";
+            ctx.imageSmoothingEnabled = false;
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             drawEllipse(ctx);
         };
@@ -160,8 +162,12 @@ document.addEventListener("DOMContentLoaded", () => {
             0,
             2 * Math.PI
         );
+        ctx.globalCompositeOperation = 'source-over';
         ctx.strokeStyle = ellipseProperties.color || "red";
-        ctx.lineWidth = 2;
+        ctx.fillStyle = ellipseProperties.color || "red";
+        ctx.lineCap = "round";
+        ctx.globalAlpha = 1.0;
+        ctx.lineWidth = 3;
         ctx.stroke();
     }
 
@@ -182,7 +188,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const canvas = document.getElementById("image-canvas");
-        const imageData = canvas.toDataURL("image/jpeg",1);
+        const imageData = canvas.toDataURL("image/png",1);
         const filename = (uploadList.length > 0) ? uploadList[currentUploadIndex] : null;
         if (!filename) {
             console.warn("No selected image to save.");

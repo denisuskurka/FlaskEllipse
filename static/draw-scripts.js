@@ -11,8 +11,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const canvas = document.getElementById("image-canvas");
     const ctx = canvas.getContext("2d");
+    ctx.globalCompositeOperation = "source-over"
 
-    // --- Helper: Convert "filename.jpg" -> "filename-drawn.jpg"
+    // --- Helper: Convert "filename.ext" -> "filename-drawn.ext"
     function getDrawnFilename(original) {
         const dotIdx = original.lastIndexOf(".");
         if (dotIdx < 0) {
@@ -151,7 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const canvas = document.getElementById("image-canvas");
         const imageData = canvas.toDataURL("image/png",1);
-        const filename = (uploadList.length > 0) ? uploadList[currentUploadIndex] : "default-image.jpg"; // nebo jakýkoliv název, který chcete použít
+        const filename = (uploadList.length > 0) ? uploadList[currentUploadIndex] : "default-image.png"; // nebo jakýkoliv název, který chcete použít
         if (!filename) {
             console.warn("No selected image to save.");
             return;
@@ -269,7 +270,6 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.fillStyle = drawingColor;
             ctx.lineCap = "round";
             ctx.globalAlpha = 1.0;
-            ctx.globalCompositeOperation = 'source-over';
             ctx.stroke();
         }
     });

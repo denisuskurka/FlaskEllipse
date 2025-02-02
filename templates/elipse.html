@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Data labeling application</title>
+  <title>Ellipse labeling</title>
   <!-- Link your CSS file -->
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <div class="navbar">
-    <a href="{{ url_for('elipse') }}"><button>Elipse</button></a>
+    <a href="{{ url_for('elipse') }}"><button style="background-color: blue;">Elipse</button></a>
     <a href="{{ url_for('draw') }}"><button>Draw</button></a>
     <a href="{{ url_for('odhlaseni') }}"><button>Logout</button></a>
   </div>
   <div class="container">
     <!-- Upload and Label Section -->
     <div class="upload-section">
-      <h1>Label Existing Image</h1>
+      <h1>Ellipse labeling</h1>
       <div id="upload-form">
         <label for="user">Username: </label>
         <input type="text" name="user_id" id="uid" required />
@@ -65,11 +65,11 @@
           </div>
         </div>
         <div class="color-buttons">
-          <button class="color-button" data-color="red" style="background-color: red;"></button>
-          <button class="color-button" data-color="blue" style="background-color: blue;"></button>
-          <button class="color-button" data-color="green" style="background-color: green;"></button>
-          <button class="color-button" data-color="yellow" style="background-color: yellow;"></button>
-          <button class="color-button" data-color="orange" style="background-color: orange;"></button>
+          <button class="color-button" data-color="#ff0000" style="background-color: #ff0000;"></button>
+          <button class="color-button" data-color="rgb(255, 0, 153)" style="background-color: rgb(255, 0, 153);"></button>
+          <button class="color-button" data-color="#00ff00" style="background-color: #00ff00;"></button>
+          <button class="color-button" data-color="#ffff00" style="background-color: #ffff00;"></button>
+          <button class="color-button" data-color="rgb(255, 166, 0)" style="background-color: rgb(255, 166, 0);"></button>
         </div>
 
         <button id="save-button">Save Image</button>
