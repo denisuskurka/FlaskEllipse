@@ -97,11 +97,14 @@ def save_ellipse_image():
     filename = data.get('filename')
     user_id = data.get('uid')
     ellipse_properties = data.get('ellipse')
+    ellipse_color = data.get('color')
     overwrite = data.get('overwrite', False)
 
     if not image_data or not filename or not user_id or not ellipse_properties:
         return jsonify({'error': 'Missing fields'}), 400
 
+    if not ellipse_color:
+        ellipse_color = "#ff0000"
     try:
         decoded_filename = unquote(filename)
         image_data = image_data.split(",")[1]
@@ -131,6 +134,7 @@ def save_ellipse_image():
             f.write(f"y: {ellipse_properties['y']}\n")
             f.write(f"rx: {ellipse_properties['rx']}\n")
             f.write(f"ry: {ellipse_properties['ry']}\n")
+            f.write(f"color {ellipse_color}\n")
             f.write(f"rotation: {ellipse_properties['rotation']}\n")
 
         return jsonify({

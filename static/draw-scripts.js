@@ -287,11 +287,20 @@ document.addEventListener("DOMContentLoaded", () => {
         displayUpload();
     });
 
+    let colorButtons = document.querySelectorAll('.color-button');
+
+    function selectButton(button) {
+        colorButtons.forEach(b => b.classList.remove('selected'));
+        button.classList.add('selected');  
+      }
+
     document.querySelectorAll(".color-button").forEach(button => {
         button.addEventListener("click", (event) => {
+            selectButton(button);
             const selectedColor = event.target.getAttribute("data-color");
             drawingColor = selectedColor; // Uložit vybranou barvu
             displayUpload(); // Aktualizovat zobrazení
         });
     });
+    selectButton(colorButtons[0]); 
 });

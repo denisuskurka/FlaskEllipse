@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
         y: 150,
         rx: 20,
         ry: 15,
-        rotation: 150
+        rotation: 150,
     };
 
     let currentUploadIndex = 0;
@@ -173,8 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // --- Update slider text
     function updateSliderValues() {
-        document.getElementById("rx-value").textContent = ellipseProperties.rx;
-        document.getElementById("ry-value").textContent = ellipseProperties.ry;
+        document.getElementById("size-value").textContent = ellipseProperties.rx/4;
         document.getElementById("rotation-value").textContent = ellipseProperties.rotation;
     }
 
@@ -205,6 +204,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     image_data: imageData,
                     filename,
                     ellipse: ellipseProperties,
+                    color: ellipseProperties.color,
                     overwrite: false
                 })
             });
@@ -224,6 +224,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             image_data: imageData,
                             filename,
                             ellipse: ellipseProperties,
+                            color: ellipseProperties.color,
                             overwrite: true
                         })
                     });
@@ -281,17 +282,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // --- Slider logic
-    document.getElementById("rx-slider").addEventListener("input", (e) => {
-        ellipseProperties.rx = parseInt(e.target.value, 10);
+    document.getElementById("size-slider").addEventListener("input", (e) => {
+        ellipseProperties.rx = parseInt(e.target.value, 10)*4;
+        ellipseProperties.ry = parseInt(e.target.value, 10)*3;
         updateSliderValues();
         displayUpload();
     });
 
-    document.getElementById("ry-slider").addEventListener("input", (e) => {
-        ellipseProperties.ry = parseInt(e.target.value, 10);
-        updateSliderValues();
-        displayUpload();
-    });
 
     document.getElementById("rotation-slider").addEventListener("input", (e) => {
         ellipseProperties.rotation = parseInt(e.target.value, 10);
@@ -354,11 +351,22 @@ document.addEventListener("DOMContentLoaded", () => {
     canvas.addEventListener("mouseleave", () => {
         isDragging = false;
     });
+    let colorButtons = document.querySelectorAll('.color-button');
+
+    function selectButton(button) {
+        colorButtons.forEach(b => b.classList.remove('selected'));
+        button.classList.add('selected');  
+      }
+
     document.querySelectorAll(".color-button").forEach(button => {
         button.addEventListener("click", (event) => {
+            selectButton(button);
             const selectedColor = event.target.getAttribute("data-color");
-            ellipseProperties.color = selectedColor; // Uložit vybranou barvu
-            displayUpload(); // Aktualizovat zobrazení
+            ellipseProperties.color = selectedColor; 
+            displayUpload(); 
         });
     });
+    
+    selectButton(colorButtons[0]);  
+      
 });
