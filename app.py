@@ -7,9 +7,9 @@ import base64
 from urllib.parse import unquote
 
 app = Flask(__name__)
-app.secret_key = "OsuSubsNigra25"
+app.secret_key = "osu!!!25"
 
-PASSWORD = 'SubstantiaNigra25'
+PASSWORD = 'osu!!!25'
 
 UPLOAD_FOLDER = 'uploads'
 RESULT_FOLDER = 'results'
