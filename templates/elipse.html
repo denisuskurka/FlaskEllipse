@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ellipse labeling</title>
+  <!-- Link your CSS file -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="navbar">
+    <a href="{{ url_for('elipse') }}"><button style="background-color: blue;">Elipse</button></a>
+    <a href="{{ url_for('draw') }}"><button>Draw</button></a>
+    <a href="{{ url_for('odhlaseni') }}"><button>Logout</button></a>
+  </div>
+  <div class="container">
+    <!-- Upload and Label Section -->
+    <div class="upload-section">
+      <h1>Ellipse labeling</h1>
+      <div id="upload-form">
+        <label for="user">Username: </label>
+        <input type="text" name="user_id" id="uid" required />
+        <div class="image-navigation">
+          <!-- “Back” button with left arrow -->
+          <button id="back-button-upload">
+            <span style="font-size: 1.2em;">&#x2B05;</span>
+          </button>
+          <span id="current-image-upload">No Image Selected</span>
+          <!-- “Next” button with right arrow -->
+          <button id="next-button-upload">
+            <span style="font-size: 1.2em;">&#x27A1;</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Indicator that the current image is already labeled -->
+      <div id="labeled-indicator"
+           style="text-align:center; margin-top:10px; color:red; font-weight:bold;">
+        <!-- Filled by scripts.js if the image is labeled -->
+      </div>
+
+      <canvas id="image-canvas"></canvas>
+
+      <!-- Sliders & Save Button -->
+      <div class="edit-post">
+        
+        <!-- Group all sliders into a separate container -->
+        <div class="sliders-container">
+          <div class="slider-group">
+            <label for="rx-slider" class="slider-label">Ellipse size:</label>
+            <input type="range" id="size-slider" class="slider" min="1" max="50" value="10"/>
+            <span id="size-value">10</span>
+          </div>
+
+          <div class="slider-group">
+            <label for="rotation-slider" class="slider-label">Ellipse Rotation:</label>
+            <input type="range" id="rotation-slider" class="slider" min="0" max="360" value="150"/>
+            <span id="rotation-value">150</span>
+          </div>
+        </div>
+        <div class="color-buttons">
+          <button class="color-button" data-color="#ff0000" style="background-color: #ff0000;"></button>
+          <button class="color-button" data-color="rgb(255, 0, 153)" style="background-color: rgb(255, 0, 153);"></button>
+          <button class="color-button" data-color="#00ff00" style="background-color: #00ff00;"></button>
+          <button class="color-button" data-color="#ffff00" style="background-color: #ffff00;"></button>
+          <button class="color-button" data-color="rgb(255, 166, 0)" style="background-color: rgb(255, 166, 0);"></button>
+        </div>
+
+        <button id="save-button">Save Image</button>
+      </div>
+    </div>
+
+    <!-- Results (already labeled) Section -->
+    <div class="results-section">
+      <h2>Already Labeled</h2>
+      <div class="image-navigation">
+        <button id="back-button-results">
+          <span style="font-size: 1.2em;">&#x2B05;</span>
+        </button>
+        <span id="current-image-results">No Image Selected</span>
+        <button id="next-button-results">
+          <span style="font-size: 1.2em;">&#x27A1;</span>
+        </button>
+      </div>
+      <div id="selected-result">
+        <img
+          id="selected-image"
+          src=""
+          alt="Selected result"
+          style="display: none; max-width: 100%; margin-top: 20px;"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript -->
+  <script src="{{ url_for('static', filename='elipse-scripts.js') }}"></script>
+</body>
+</html>

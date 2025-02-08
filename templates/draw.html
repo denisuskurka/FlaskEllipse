@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Brain stem labeling</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="navbar">
+        <a href="{{ url_for('elipse') }}"><button>Elipse</button></a>
+        <a href="{{ url_for('draw') }}"><button style="background-color: blue;">Draw</button></a>
+        <a href="{{ url_for('odhlaseni') }}"><button>Logout</button></a>
+    </div>
+
+    <div class="container">
+        <div class="upload-section">
+            <h1>Brain stem labeling</h1>
+            <div id="upload-form">
+                <label for="user">Username: </label>
+                <input type="text" name="user_id" id="uid" required />
+                <div class="image-navigation">
+                    <button id="back-button-upload">
+                        <span style="font-size: 1.2em;">&#x2B05;</span>
+                    </button>
+                    <span id="current-image-upload">No Image Selected</span>
+                    <button id="next-button-upload">
+                        <span style="font-size: 1.2em;">&#x27A1;</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="drawn-indicator" style="text-align:center; margin-top:10px; color:red; font-weight:bold;"></div>
+            <canvas id="image-canvas"></canvas>
+
+            <div class="edit-post">
+                <div class="color-buttons">
+                    <button class="color-button" data-color="#ff0000" style="background-color: #ff0000;"></button>
+                    <button class="color-button" data-color="rgb(255, 0, 153)" style="background-color: rgb(255, 0, 153);"></button>
+                    <button class="color-button" data-color="#00ff00" style="background-color: #00ff00;"></button>
+                    <button class="color-button" data-color="#ffff00" style="background-color: #ffff00;"></button>
+                    <button class="color-button" data-color="rgb(255, 166, 0)" style="background-color: rgb(255, 166, 0);"></button>
+                  </div>
+                <button id="clearButton">Clear</button>
+                <button id="save-button">Save Image</button>
+            </div>
+        </div>
+
+        <div class="results-section">
+            <h2>Already Drawn</h2>
+            <div class="image-navigation">
+                <button id="back-button-results">
+                    <span style="font-size: 1.2em;">&#x2B05;</span>
+                </button>
+                <span id="current-image-results">No Image Selected</span>
+                <button id="next-button-results">
+                    <span style="font-size: 1.2em;">&#x27A1;</span>
+                </button>
+            </div>
+            <div id="selected-result">
+                <img id="selected-image" src="" alt="Selected result" style="display: none; max-width: 100%; margin-top: 20px;" />
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='draw-scripts.js') }}"></script>
+</body>
+</html>

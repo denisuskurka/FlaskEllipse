@@ -1,0 +1,6 @@
+x: 150
+y: 150
+rx: 20
+ry: 15
+color rgb(255, 0, 153)
+rotation: 150
