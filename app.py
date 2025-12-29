@@ -1,3 +1,9 @@
+# File: app.py
+# Description: Flask web application for ellipse annotation and image processing
+# Author: Denis Kurka
+# Year: 2025
+# License: CC0
+
 from flask import (
     Flask, render_template, request, jsonify, 
     send_from_directory,redirect, url_for, session

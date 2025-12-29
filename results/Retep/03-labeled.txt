@@ -1,6 +1,0 @@
-x: 384
-y: 321
-rx: 20
-ry: 15
-color None
-rotation: 150

@@ -1,3 +1,9 @@
+# File: process.py
+# Description: Generate a binary mask with a white ellipse on black background
+# Author: Denis Kurka
+# Year: 2025
+# License: CC0
+
 import cv2
 import numpy as np
 
