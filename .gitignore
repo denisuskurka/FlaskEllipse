@@ -169,3 +169,7 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# Runtime data (patient images and labels) - never commit
+/uploads/
+/results/

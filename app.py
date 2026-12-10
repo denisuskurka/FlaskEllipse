@@ -5,20 +5,40 @@
 # License: CC0
 
 from flask import (
-    Flask, render_template, request, jsonify, 
-    send_from_directory,redirect, url_for, session
+    Flask, render_template, request, jsonify,
+    send_from_directory, redirect, url_for, session, abort
 )
 import os
+import re
 import base64
+import hmac
 from urllib.parse import unquote
 
+from werkzeug.exceptions import HTTPException
+
+# Configuration comes from the environment (e.g. a systemd EnvironmentFile), never from the repository.
+#   FLASKELLIPSE_PASSWORD    shared login password (required)
+#   FLASKELLIPSE_SECRET_KEY  random string that signs the session cookie (required)
+#   FLASKELLIPSE_UPLOADS     folder with the images to label (default: ./uploads next to app.py)
+#   FLASKELLIPSE_RESULTS     folder for the labels (default: ./results next to app.py)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+PASSWORD = os.environ.get("FLASKELLIPSE_PASSWORD", "")
+SECRET_KEY = os.environ.get("FLASKELLIPSE_SECRET_KEY", "")
+if not PASSWORD or not SECRET_KEY:
+    raise RuntimeError("Set FLASKELLIPSE_PASSWORD and FLASKELLIPSE_SECRET_KEY in the environment.")
+
 app = Flask(__name__)
-app.secret_key = "osu!!!25"
+app.secret_key = SECRET_KEY
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024  # one labeled image as base64 JSON
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
-PASSWORD = 'osu!!!25'
+UPLOAD_FOLDER = os.environ.get("FLASKELLIPSE_UPLOADS", os.path.join(BASE_DIR, "uploads"))
+RESULT_FOLDER = os.environ.get("FLASKELLIPSE_RESULTS", os.path.join(BASE_DIR, "results"))
 
-UPLOAD_FOLDER = 'uploads'
-RESULT_FOLDER = 'results'
+# User ids become folder names: letters, digits, dot, dash, underscore only.
+UID_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(RESULT_FOLDER, exist_ok=True)
@@ -26,15 +46,46 @@ os.makedirs(RESULT_FOLDER, exist_ok=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['RESULT_FOLDER'] = RESULT_FOLDER
 
+PUBLIC_ENDPOINTS = {"login", "static", "odhlaseni"}
+
+
+@app.before_request
+def require_login():
+    """Every page and API call except the login page needs a logged-in session."""
+    if request.endpoint in PUBLIC_ENDPOINTS or session.get("prihlasen"):
+        return None
+    if request.method == "GET" and request.endpoint in {"elipse", "draw"}:
+        return redirect(url_for("login"))
+    return jsonify({'error': 'Not logged in'}), 401
+
+
+def safe_uid(user_id):
+    """Return the user id if it is a safe folder name, otherwise abort with 400."""
+    if not user_id or not UID_RE.match(user_id) or user_id in {".", ".."}:
+        abort(400, "Invalid username: use letters, digits, '.', '-' or '_' only.")
+    return user_id
+
+
+def safe_dataset_filename(filename):
+    """Return the file name if it is an image in the upload folder, otherwise abort with 400."""
+    name = unquote(filename or "")
+    if not name or name != os.path.basename(name) or name in {".", ".."}:
+        abort(400, "Invalid file name.")
+    if not os.path.isfile(os.path.join(app.config['UPLOAD_FOLDER'], name)):
+        abort(400, "Unknown image.")
+    return name
+
 
 @app.route("/", methods=["GET", "POST"])
 def login():
+    error = None
     if request.method == "POST":
-        heslo = request.form.get("heslo")
-        if heslo == PASSWORD:
+        heslo = request.form.get("heslo", "")
+        if hmac.compare_digest(heslo.encode(), PASSWORD.encode()):
             session["prihlasen"] = True  # Uložíme do session informaci o přihlášení
-            return redirect(url_for("elipse"))
-    return render_template("index.html")
+            return redirect(url_for("draw"))
+        error = "Wrong password."
+    return render_template("index.html", error=error)
 
 
 @app.route("/elipse")
@@ -73,7 +124,7 @@ def get_dataset_image(filename):
 
 
 def get_user_folder_path(user_id):
-    user_folder_path = os.path.join(app.config['RESULT_FOLDER'], user_id)
+    user_folder_path = os.path.join(app.config['RESULT_FOLDER'], safe_uid(user_id))
     os.makedirs(user_folder_path, exist_ok=True)
     return user_folder_path
 
@@ -112,7 +163,7 @@ def save_ellipse_image():
     if not ellipse_color:
         ellipse_color = "#ff0000"
     try:
-        decoded_filename = unquote(filename)
+        decoded_filename = safe_dataset_filename(filename)
         image_data = image_data.split(",")[1]
         img_data = base64.b64decode(image_data)
 
@@ -147,6 +198,8 @@ def save_ellipse_image():
             'result_path': f'/results/{user_id}/{labeled_img_name}'
         }), 200
 
+    except HTTPException:
+        raise
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -163,7 +216,7 @@ def save_draw_image():
         return jsonify({'error': 'Missing fields'}), 400    
 
     try:
-        decoded_filename = unquote(filename)
+        decoded_filename = safe_dataset_filename(filename)
         image_data = image_data.split(",")[1]
         img_data = base64.b64decode(image_data)
         user_folder_path = get_user_folder_path(user_id)
@@ -179,6 +232,8 @@ def save_draw_image():
         return jsonify({
             'result_path': f'/results/{user_id}/{drawn_img_name}'
         }), 200
+    except HTTPException:
+        raise
     except Exception as e:
         return jsonify({"error": str(e)}), 500
     
@@ -188,7 +243,7 @@ def get_results(user_id):
     valid_extensions = {'.png', '.jpg', '.jpeg', '.gif', '.bmp'}
     result_files = []
 
-    user_folder_path = os.path.join(app.config['RESULT_FOLDER'], user_id)
+    user_folder_path = os.path.join(app.config['RESULT_FOLDER'], safe_uid(user_id))
     if os.path.isdir(user_folder_path):
         files = [
             file for file in os.listdir(user_folder_path)
@@ -208,9 +263,10 @@ def get_results(user_id):
 
 @app.route('/results/<user_id>/<filename>')
 def get_result(user_id, filename):
-    user_folder_path = os.path.join(app.config['RESULT_FOLDER'], user_id)
+    user_folder_path = os.path.join(app.config['RESULT_FOLDER'], safe_uid(user_id))
     return send_from_directory(user_folder_path, filename)
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    # Development only: local machine, no debugger. In production run it with gunicorn (see README).
+    app.run(host="127.0.0.1", port=5000, debug=False)
