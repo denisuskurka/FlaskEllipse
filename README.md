@@ -80,8 +80,9 @@ Place any images you want to label into the `uploads/` folder.
 
 ## Usage
 
-1. **Run the Flask app**:
+1. **Run the Flask app** (development, local machine only):
    ```bash
+   export FLASKELLIPSE_PASSWORD=... FLASKELLIPSE_SECRET_KEY=...
    python app.py
    ```
 2. **Open** [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser.
@@ -99,6 +100,25 @@ Place any images you want to label into the `uploads/` folder.
    - They are sorted by latest modification time.
 
 ---
+
+## Deployment on a lab machine
+
+The app holds patient images: run it only inside the university network, behind a firewall, with a
+password, and never commit `uploads/` or `results/`.
+
+```bash
+git clone https://github.com/denisuskurka/FlaskEllipse.git ~/FlaskEllipse && cd ~/FlaskEllipse
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # needs python3-venv
+mkdir -p uploads results ~/.config
+cp deploy/flaskellipse.env.example ~/.config/flaskellipse.env && chmod 600 ~/.config/flaskellipse.env
+# edit the password and secret key, then:
+sudo cp deploy/flaskellipse.service /etc/systemd/system/ && sudo systemctl daemon-reload
+sudo systemctl enable --now flaskellipse
+sudo ufw allow from 10.0.0.0/8 to any port 5000 proto tcp   # repeat for the internal/VPN ranges only
+```
+
+Images go into `uploads/` (e.g. `rsync -av images/ osu3090@<host>:FlaskEllipse/uploads/`); labels are
+written to `results/<username>/`. Logs: `journalctl -u flaskellipse -f`.
 
 ## Folder Structure
 

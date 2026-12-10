@@ -1,0 +1,22 @@
+# File: deploy/flaskellipse.service
+# systemd unit for the labeler on a lab machine (copy to /etc/systemd/system/, adjust User and paths).
+[Unit]
+Description=FlaskEllipse image labeling app (gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=osu3090
+Group=osu3090
+WorkingDirectory=/home/osu3090/FlaskEllipse
+EnvironmentFile=/home/osu3090/.config/flaskellipse.env
+ExecStart=/home/osu3090/FlaskEllipse/.venv/bin/gunicorn --workers 2 --bind 0.0.0.0:5000 --access-logfile - app:app
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/osu3090/FlaskEllipse/uploads /home/osu3090/FlaskEllipse/results
+
+[Install]
+WantedBy=multi-user.target
